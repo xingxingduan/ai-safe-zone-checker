@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>500×186 资源位安全区标尺</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: #334155;
+      --red: #ef4444;
+      --yellow: #facc15;
+      --green: #22c55e;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0%, #1e293b 0, var(--bg) 38%, #020617 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .app {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 24px auto 40px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 22px;
+      line-height: 1.2;
+      margin: 0 0 6px;
+      letter-spacing: .02em;
+    }
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 16px;
+      align-items: start;
+    }
+    .card {
+      border: 1px solid rgba(148, 163, 184, .22);
+      background: rgba(15, 23, 42, .78);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .3);
+      backdrop-filter: blur(12px);
+    }
+    .stage-card { padding: 16px; overflow: auto; }
+    .controls { padding: 16px; position: sticky; top: 16px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    button, select, .file-label {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, .28);
+      background: #111827;
+      color: var(--text);
+      border-radius: 10px;
+      height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover, select:hover, .file-label:hover { border-color: rgba(56, 189, 248, .7); }
+    button.primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      border-color: transparent;
+      color: white;
+      font-weight: 650;
+    }
+    button.secondary {
+      width: 100%;
+      border-color: rgba(56, 189, 248, .35);
+      color: #bae6fd;
+    }
+    input[type="file"] { display: none; }
+    .canvas-shell {
+      width: max-content;
+      max-width: 100%;
+      padding: 18px;
+      border-radius: 16px;
+      background: repeating-conic-gradient(from 45deg, #273449 0% 25%, #1f2a3d 0% 50%) 50% / 20px 20px;
+      border: 1px solid rgba(148, 163, 184, .2);
+      overflow: auto;
+    }
+    #safeCanvas {
+      display: block;
+      background: #0b1220;
+      border-radius: 8px;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 12px 28px rgba(0,0,0,.35);
+      cursor: crosshair;
+      transform-origin: top left;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+    .section {
+      padding: 14px 0;
+      border-top: 1px solid rgba(148, 163, 184, .18);
+    }
+    .section:first-of-type { border-top: 0; padding-top: 0; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .row input[type="number"] {
+      width: 82px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, .25);
+      background: #0b1220;
+      color: var(--text);
+      padding: 0 8px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .legend {
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item { display: flex; gap: 8px; align-items: center; }
+    .swatch { width: 22px; height: 4px; border-radius: 999px; }
+    .swatch.red { background: var(--red); }
+    .swatch.yellow { background: var(--yellow); }
+    .swatch.green { background: rgba(34, 197, 94, .45); height: 12px; }
+    .swatch.danger { background: rgba(239, 68, 68, .35); height: 12px; }
+    .readout {
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(2, 6, 23, .55);
+      border: 1px solid rgba(148, 163, 184, .16);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .readout b { color: var(--text); font-weight: 700; }
+    .result-card {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, .55);
+      border: 1px solid rgba(148, 163, 184, .16);
+    }
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .status-pill {
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      background: rgba(148, 163, 184, .16);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .status-pill.pass {
+      background: rgba(34, 197, 94, .18);
+      color: #86efac;
+    }
+    .status-pill.warn {
+      background: rgba(250, 204, 21, .18);
+      color: #fde68a;
+    }
+    .result-list {
+      display: grid;
+      gap: 7px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .result-list b { color: var(--text); }
+    .hint {
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--muted);
+      margin: 0;
+    }
+    .kbd {
+      display: inline-block;
+      min-width: 20px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, .25);
+      background: #020617;
+      color: #cbd5e1;
+      font-size: 11px;
+      text-align: center;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      .controls { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="header">
+      <div>
+        <h1>500×186 资源位安全区标尺</h1>
+        <p class="desc">上传图片后，用四条竖线检查文字、字效、人物眼睛是否越过安全区。</p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="card stage-card">
+        <div class="toolbar">
+          <label class="file-label" for="fileInput">上传图片</label>
+          <input id="fileInput" type="file" accept="image/*" />
+          <select id="fitMode" title="图片适配方式">
+            <option value="stretch">填满画布</option>
+            <option value="contain">等比完整</option>
+            <option value="cover">等比铺满</option>
+          </select>
+          <select id="zoomSelect" title="显示倍率">
+            <option value="1">1× 显示</option>
+            <option value="1.5" selected>1.5× 显示</option>
+            <option value="2">2× 显示</option>
+            <option value="2.5">2.5× 显示</option>
+          </select>
+          <button id="resetBtn">恢复默认线</button>
+          <button id="downloadBtn" class="primary">导出干净图</button>
+        </div>
+
+        <div class="canvas-shell">
+          <canvas id="safeCanvas" width="500" height="186" aria-label="500x186安全区检测画布"></canvas>
+        </div>
+      </section>
+
+      <aside class="card controls">
+        <p class="panel-title">检测结果</p>
+        <div class="section">
+          <div class="result-card">
+            <div class="result-head">
+              <span id="resultTitle">等待上传图片</span>
+              <span id="resultStatus" class="status-pill">未检测</span>
+            </div>
+            <ul class="result-list">
+              <li>原图尺寸：<b id="imageSizeText">—</b></li>
+              <li>尺寸检测：<b id="sizeCheckText">请上传 500×186 图片</b></li>
+              <li>比例检测：<b id="ratioCheckText">—</b></li>
+              <li>安全区复核：<b>文字、人物眼睛、主体卖点尽量放在绿色区域，避免进入红区。</b></li>
+            </ul>
+            <button id="copyReportBtn" class="secondary" type="button">复制检查结论</button>
+          </div>
+        </div>
+
+        <p class="panel-title">安全线位置</p>
+        <div class="section">
+          <div class="row"><label for="hardLeft">左硬安全线</label><input id="hardLeft" type="number" min="0" max="500" value="50"></div>
+          <div class="row"><label for="prefLeft">左推荐线</label><input id="prefLeft" type="number" min="0" max="500" value="76"></div>
+          <div class="row"><label for="prefRight">右推荐线</label><input id="prefRight" type="number" min="0" max="500" value="424"></div>
+          <div class="row"><label for="hardRight">右硬安全线</label><input id="hardRight" type="number" min="0" max="500" value="450"></div>
+        </div>
+
+        <div class="section">
+          <label class="check-row"><input id="showMask" type="checkbox" checked> 显示危险区/推荐区蒙版</label>
+          <label class="check-row"><input id="showLabels" type="checkbox" checked> 显示 x 坐标标签</label>
+          <label class="check-row"><input id="showGrid" type="checkbox"> 显示 10px 网格</label>
+          <label class="check-row"><input id="showCenter" type="checkbox" checked> 显示中心线 x=250</label>
+        </div>
+
+        <div class="section">
+          <div class="legend">
+            <div class="legend-item"><span class="swatch red"></span><span>红色实线：硬安全线，文字/字效/人物眼睛不要越过</span></div>
+            <div class="legend-item"><span class="swatch yellow"></span><span>黄色虚线：推荐安全线，重要内容尽量在内</span></div>
+            <div class="legend-item"><span class="swatch green"></span><span>绿色区域：推荐安全区</span></div>
+            <div class="legend-item"><span class="swatch danger"></span><span>红色区域：危险区</span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="readout">
+            <div>鼠标坐标：<b id="coordText">x=—, y=—</b></div>
+            <div>画布尺寸：<b>500×186</b></div>
+            <div>当前拖动：<b id="dragText">无</b></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="hint">
+            用法：拖动竖线即可改安全区。按住 <span class="kbd">Shift</span> 拖动时按 5px 吸附。导出按钮会保存不带安全线、网格、蒙版、中心线和标签的干净图片。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const W = 500, H = 186;
+      const canvas = document.getElementById('safeCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const inputs = {
+        hardLeft: document.getElementById('hardLeft'),
+        prefLeft: document.getElementById('prefLeft'),
+        prefRight: document.getElementById('prefRight'),
+        hardRight: document.getElementById('hardRight')
+      };
+
+      const ui = {
+        fileInput: document.getElementById('fileInput'),
+        fitMode: document.getElementById('fitMode'),
+        zoomSelect: document.getElementById('zoomSelect'),
+        resetBtn: document.getElementById('resetBtn'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        showMask: document.getElementById('showMask'),
+        showLabels: document.getElementById('showLabels'),
+        showGrid: document.getElementById('showGrid'),
+        showCenter: document.getElementById('showCenter'),
+        coordText: document.getElementById('coordText'),
+        dragText: document.getElementById('dragText'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultStatus: document.getElementById('resultStatus'),
+        imageSizeText: document.getElementById('imageSizeText'),
+        sizeCheckText: document.getElementById('sizeCheckText'),
+        ratioCheckText: document.getElementById('ratioCheckText'),
+        copyReportBtn: document.getElementById('copyReportBtn')
+      };
+
+      const lineMeta = {
+        hardLeft: { label: '左硬', color: '#ef4444', dashed: false },
+        prefLeft: { label: '左推荐', color: '#facc15', dashed: true },
+        prefRight: { label: '右推荐', color: '#facc15', dashed: true },
+        hardRight: { label: '右硬', color: '#ef4444', dashed: false }
+      };
+
+      let image = null;
+      let dragKey = null;
+      let hoverKey = null;
+
+      function lineValue(key) {
+        return Math.max(0, Math.min(W, Number(inputs[key].value) || 0));
+      }
+
+      function setLineValue(key, value) {
+        inputs[key].value = Math.round(Math.max(0, Math.min(W, value)));
+      }
+
+      function getLines() {
+        return {
+          hardLeft: lineValue('hardLeft'),
+          prefLeft: lineValue('prefLeft'),
+          prefRight: lineValue('prefRight'),
+          hardRight: lineValue('hardRight')
+        };
+      }
+
+      function applyZoom() {
+        const z = Number(ui.zoomSelect.value);
+        canvas.style.width = (W * z) + 'px';
+        canvas.style.height = (H * z) + 'px';
+      }
+
+      function imageInfo() {
+        if (!image) return null;
+        const iw = image.naturalWidth || image.width;
+        const ih = image.naturalHeight || image.height;
+        const targetRatio = W / H;
+        const ratio = iw / ih;
+        const isExactSize = iw === W && ih === H;
+        const isSameRatio = Math.abs(ratio - targetRatio) < 0.002;
+        return { iw, ih, isExactSize, isSameRatio };
+      }
+
+      function updateResultPanel() {
+        const info = imageInfo();
+        ui.resultStatus.className = 'status-pill';
+
+        if (!info) {
+          ui.resultTitle.textContent = '等待上传图片';
+          ui.resultStatus.textContent = '未检测';
+          ui.imageSizeText.textContent = '—';
+          ui.sizeCheckText.textContent = '请上传 500×186 图片';
+          ui.ratioCheckText.textContent = '—';
+          return;
+        }
+
+        ui.imageSizeText.textContent = `${info.iw}×${info.ih}`;
+        ui.ratioCheckText.textContent = info.isSameRatio ? '比例正确，符合 500×186' : '比例不一致，建议重新生成或裁切';
+
+        if (info.isExactSize) {
+          ui.resultTitle.textContent = '图片尺寸合格';
+          ui.resultStatus.textContent = '尺寸通过';
+          ui.resultStatus.classList.add('pass');
+          ui.sizeCheckText.textContent = '通过，原图就是 500×186';
+        } else {
+          ui.resultTitle.textContent = '图片需要调整';
+          ui.resultStatus.textContent = '需处理';
+          ui.resultStatus.classList.add('warn');
+          ui.sizeCheckText.textContent = `不通过，当前是 ${info.iw}×${info.ih}`;
+        }
+      }
+
+      function reportText() {
+        const info = imageInfo();
+        if (!info) return '暂未上传图片，无法生成检查结论。';
+        const lines = getLines();
+        const sizeLine = info.isExactSize
+          ? '尺寸检测：通过，原图为 500×186。'
+          : `尺寸检测：不通过，原图为 ${info.iw}×${info.ih}，目标尺寸为 500×186。`;
+        const ratioLine = info.isSameRatio
+          ? '比例检测：通过，图片比例符合 500×186。'
+          : '比例检测：不通过，建议重新生成、裁切或按 500×186 输出。';
+        return [
+          'AI 资源位图片检查结论',
+          sizeLine,
+          ratioLine,
+          `安全区标准：硬安全线 x=${lines.hardLeft} / x=${lines.hardRight}，推荐安全区 x=${lines.prefLeft} 到 x=${lines.prefRight}。`,
+          '人工复核建议：文字、人物眼睛、主体卖点尽量放在绿色推荐区内，不要进入红色危险区。'
+        ].join('\n');
+      }
+
+      function drawChecker() {
+        ctx.save();
+        ctx.fillStyle = '#0b1220';
+        ctx.fillRect(0, 0, W, H);
+        const s = 10;
+        for (let y = 0; y < H; y += s) {
+          for (let x = 0; x < W; x += s) {
+            ctx.fillStyle = ((x / s + y / s) % 2 === 0) ? '#111827' : '#1f2937';
+            ctx.fillRect(x, y, s, s);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawImage() {
+        if (!image) {
+          drawChecker();
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,.72)';
+          ctx.font = '700 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('上传 500×186 资源位图片', W / 2, H / 2 - 10);
+          ctx.fillStyle = 'rgba(203,213,225,.75)';
+          ctx.font = '12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+          ctx.fillText('默认安全线：50 / 76 / 424 / 450', W / 2, H / 2 + 18);
+          ctx.restore();
+          return;
+        }
+
+        const mode = ui.fitMode.value;
+        let dx = 0, dy = 0, dw = W, dh = H;
+        const iw = image.naturalWidth || image.width;
+        const ih = image.naturalHeight || image.height;
+
+        if (mode === 'contain' || mode === 'cover') {
+          const scale = mode === 'contain' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
+          dw = iw * scale;
+          dh = ih * scale;
+          dx = (W - dw) / 2;
+          dy = (H - dh) / 2;
+          drawChecker();
+        } else {
+          ctx.clearRect(0, 0, W, H);
+        }
+        ctx.drawImage(image, dx, dy, dw, dh);
+      }
+
+      function drawCleanExportCanvas() {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = W;
+        exportCanvas.height = H;
+        const exportCtx = exportCanvas.getContext('2d');
+
+        if (!image) return null;
+
+        const mode = ui.fitMode.value;
+        let dx = 0, dy = 0, dw = W, dh = H;
+        const iw = image.naturalWidth || image.width;
+        const ih = image.naturalHeight || image.height;
+
+        // Keep unused area transparent for PNG export. No checkerboard, no safety lines.
+        exportCtx.clearRect(0, 0, W, H);
+
+        if (mode === 'contain' || mode === 'cover') {
+          const scale = mode === 'contain' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
+          dw = iw * scale;
+          dh = ih * scale;
+          dx = (W - dw) / 2;
+          dy = (H - dh) / 2;
+        }
+
+        exportCtx.drawImage(image, dx, dy, dw, dh);
+        return exportCanvas;
+      }
+
+      function drawGrid() {
+        if (!ui.showGrid.checked) return;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)';
+        ctx.lineWidth = 1;
+        ctx.font = '9px monospace';
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        for (let x = 0; x <= W; x += 10) {
+          ctx.beginPath();
+          ctx.moveTo(x + .5, 0);
+          ctx.lineTo(x + .5, H);
+          ctx.stroke();
+          if (x % 50 === 0 && x !== 0 && x !== W) ctx.fillText(x, x + 2, H - 4);
+        }
+        for (let y = 0; y <= H; y += 10) {
+          ctx.beginPath();
+          ctx.moveTo(0, y + .5);
+          ctx.lineTo(W, y + .5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawMasks(lines) {
+        if (!ui.showMask.checked) return;
+        ctx.save();
+        // Danger areas outside hard safe lines
+        ctx.fillStyle = 'rgba(239,68,68,.23)';
+        ctx.fillRect(0, 0, lines.hardLeft, H);
+        ctx.fillRect(lines.hardRight, 0, W - lines.hardRight, H);
+        // Buffer areas
+        ctx.fillStyle = 'rgba(250,204,21,.13)';
+        ctx.fillRect(lines.hardLeft, 0, Math.max(0, lines.prefLeft - lines.hardLeft), H);
+        ctx.fillRect(lines.prefRight, 0, Math.max(0, lines.hardRight - lines.prefRight), H);
+        // Preferred safe area
+        ctx.fillStyle = 'rgba(34,197,94,.10)';
+        ctx.fillRect(lines.prefLeft, 0, Math.max(0, lines.prefRight - lines.prefLeft), H);
+        ctx.restore();
+      }
+
+      function drawCenter() {
+        if (!ui.showCenter.checked) return;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56,189,248,.75)';
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(250.5, 0);
+        ctx.lineTo(250.5, H);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(56,189,248,.95)';
+        ctx.font = '10px monospace';
+        ctx.fillText('x=250', 254, 14);
+        ctx.restore();
+      }
+
+      function drawLine(x, key) {
+        const meta = lineMeta[key];
+        const active = dragKey === key || hoverKey === key;
+        ctx.save();
+        ctx.strokeStyle = meta.color;
+        ctx.lineWidth = active ? 3 : 2;
+        ctx.setLineDash(meta.dashed ? [6, 5] : []);
+        ctx.shadowColor = active ? meta.color : 'transparent';
+        ctx.shadowBlur = active ? 10 : 0;
+        ctx.beginPath();
+        ctx.moveTo(x + .5, 0);
+        ctx.lineTo(x + .5, H);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawLabels(lines) {
+        if (!ui.showLabels.checked) return;
+        const labels = Object.entries(lines).sort((a, b) => a[1] - b[1]);
+        ctx.save();
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textBaseline = 'top';
+        labels.forEach(([key, x], index) => {
+          const meta = lineMeta[key];
+          const text = `${meta.label} x=${Math.round(x)}`;
+          const w = ctx.measureText(text).width + 10;
+          let lx = Math.min(Math.max(x - w / 2, 3), W - w - 3);
+          let ly = 5 + (index % 2) * 17;
+          ctx.fillStyle = 'rgba(2,6,23,.78)';
+          roundRect(ctx, lx, ly, w, 15, 5);
+          ctx.fill();
+          ctx.fillStyle = meta.color;
+          ctx.fillText(text, lx + 5, ly + 2);
+        });
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function draw() {
+        drawImage();
+        const lines = getLines();
+        drawGrid();
+        drawMasks(lines);
+        drawCenter();
+        ['hardLeft', 'prefLeft', 'prefRight', 'hardRight'].forEach(key => drawLine(lines[key], key));
+        drawLabels(lines);
+        updateResultPanel();
+      }
+
+      function loadImageFromFile(file) {
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          image = img;
+          URL.revokeObjectURL(url);
+          draw();
+        };
+        img.src = url;
+      }
+
+      function canvasPoint(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(W, (evt.clientX - rect.left) / rect.width * W)),
+          y: Math.max(0, Math.min(H, (evt.clientY - rect.top) / rect.height * H))
+        };
+      }
+
+      function nearestLine(x, threshold = 8) {
+        const lines = getLines();
+        let nearest = null;
+        let dist = Infinity;
+        for (const [key, value] of Object.entries(lines)) {
+          const d = Math.abs(value - x);
+          if (d < dist) { dist = d; nearest = key; }
+        }
+        return dist <= threshold ? nearest : null;
+      }
+
+      function updateCursor(x) {
+        hoverKey = dragKey || nearestLine(x, 6);
+        canvas.style.cursor = hoverKey ? 'ew-resize' : 'crosshair';
+        draw();
+      }
+
+      ui.fileInput.addEventListener('change', (evt) => {
+        const file = evt.target.files && evt.target.files[0];
+        loadImageFromFile(file);
+      });
+
+      canvas.addEventListener('pointerdown', (evt) => {
+        const p = canvasPoint(evt);
+        const key = nearestLine(p.x, 10);
+        if (!key) return;
+        dragKey = key;
+        canvas.setPointerCapture(evt.pointerId);
+        ui.dragText.textContent = `${lineMeta[key].label}`;
+        evt.preventDefault();
+        draw();
+      });
+
+      canvas.addEventListener('pointermove', (evt) => {
+        const p = canvasPoint(evt);
+        ui.coordText.textContent = `x=${Math.round(p.x)}, y=${Math.round(p.y)}`;
+        if (dragKey) {
+          const value = evt.shiftKey ? Math.round(p.x / 5) * 5 : Math.round(p.x);
+          setLineValue(dragKey, value);
+          draw();
+          return;
+        }
+        updateCursor(p.x);
+      });
+
+      canvas.addEventListener('pointerup', (evt) => {
+        dragKey = null;
+        ui.dragText.textContent = '无';
+        try { canvas.releasePointerCapture(evt.pointerId); } catch (_) {}
+        draw();
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        if (!dragKey) {
+          hoverKey = null;
+          ui.coordText.textContent = 'x=—, y=—';
+          canvas.style.cursor = 'crosshair';
+          draw();
+        }
+      });
+
+      Object.values(inputs).forEach(input => input.addEventListener('input', draw));
+      [ui.fitMode, ui.showMask, ui.showLabels, ui.showGrid, ui.showCenter].forEach(el => el.addEventListener('change', draw));
+      ui.zoomSelect.addEventListener('change', applyZoom);
+
+      ui.resetBtn.addEventListener('click', () => {
+        setLineValue('hardLeft', 50);
+        setLineValue('prefLeft', 76);
+        setLineValue('prefRight', 424);
+        setLineValue('hardRight', 450);
+        draw();
+      });
+
+      ui.downloadBtn.addEventListener('click', () => {
+        const exportCanvas = drawCleanExportCanvas();
+        if (!exportCanvas) {
+          alert('请先上传图片，再导出干净图。');
+          return;
+        }
+        exportCanvas.toBlob(blob => {
+          if (!blob) return;
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = '500x186_clean_export.png';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }, 'image/png');
+      });
+
+      ui.copyReportBtn.addEventListener('click', async () => {
+        const text = reportText();
+        try {
+          await navigator.clipboard.writeText(text);
+          ui.copyReportBtn.textContent = '已复制检查结论';
+        } catch (_) {
+          window.prompt('复制下面的检查结论：', text);
+        }
+        setTimeout(() => { ui.copyReportBtn.textContent = '复制检查结论'; }, 1600);
+      });
+
+      // Support direct paste image from clipboard
+      window.addEventListener('paste', (evt) => {
+        const items = evt.clipboardData && evt.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            loadImageFromFile(file);
+            break;
+          }
+        }
+      });
+
+      applyZoom();
+      draw();
+    })();
+  </script>
+</body>
+</html>
